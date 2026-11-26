@@ -30,6 +30,9 @@ credentials/
 # Local Firebase/Android caches, generated bundles and device configuration.
 .firebase/
 emulator-data/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
 .runtime/
 .gradle/
 .cxx/

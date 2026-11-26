@@ -1,0 +1,11 @@
+rules_version = '2';
+// MVP transport is REST through Express (Admin SDK bypasses these rules).
+// Clients get no direct access except reading the public catalogue.
+// See docs/team/DATABASE_DEVELOPMENT_PLAN.md §3. Rules tests come with the Database PR.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /cities/{id} { allow read: if true; allow write: if false; }
+    match /places/{id} { allow read: if true; allow write: if false; }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

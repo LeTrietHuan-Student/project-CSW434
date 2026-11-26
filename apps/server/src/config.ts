@@ -18,6 +18,28 @@ function secret() {
     writeFileSync(path, randomBytes(48).toString("hex"), { mode: 0o600 });
   return readFileSync(path, "utf8").trim();
 }
+/**
+ * Domains served from Firestore during the incremental SQL → Firestore migration.
+ * Empty (default) keeps the legacy SQL backend for everything. Domains are added
+ * one PR at a time; an unknown name fails fast instead of silently using SQL.
+ */
+export const FIRESTORE_DOMAINS = ["catalogue"] as const;
+export type FirestoreDomain = (typeof FIRESTORE_DOMAINS)[number];
+function firestoreDomains(): ReadonlySet<FirestoreDomain> {
+  const raw = (process.env.FIRESTORE_DOMAINS || "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+  const unknown = raw.filter(
+    (v) => !(FIRESTORE_DOMAINS as readonly string[]).includes(v),
+  );
+  if (unknown.length)
+    throw new Error(
+      `FIRESTORE_DOMAINS has unsupported value(s): ${unknown.join(", ")}. Supported: ${FIRESTORE_DOMAINS.join(", ")}`,
+    );
+  return new Set(raw as FirestoreDomain[]);
+}
+
 export const config = {
   port: Number(process.env.PORT || 4000),
   host: process.env.HOST || "0.0.0.0",
@@ -44,4 +66,13 @@ export const config = {
   cacheMinutes: Math.max(10, Number(process.env.WEATHER_CACHE_MINUTES || 15)),
   pollMinutes: Math.max(1, Number(process.env.WEATHER_POLL_MINUTES || 5)),
   workerEnabled: process.env.ENABLE_WORKER !== "false",
+  firestoreDomains: firestoreDomains(),
+  firebase: {
+    projectId:
+      process.env.GOOGLE_CLOUD_PROJECT?.trim() ||
+      process.env.GCLOUD_PROJECT?.trim() ||
+      undefined,
+    authEmulatorHost: process.env.FIREBASE_AUTH_EMULATOR_HOST?.trim() || undefined,
+    firestoreEmulatorHost: process.env.FIRESTORE_EMULATOR_HOST?.trim() || undefined,
+  },
 };

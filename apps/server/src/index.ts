@@ -8,7 +8,11 @@ import { seed } from "./seed.js";
 import { membership, tokenUser } from "./auth.js";
 import { attachEvents } from "./events.js";
 import { startWorker } from "./services.js";
+import { usesFirestore } from "./repositories/index.js";
+import { firebaseApp } from "./firebase/admin.js";
 
+// Fail fast on a wrong Firebase setup instead of on the first request.
+if (usesFirestore()) firebaseApp();
 await db.migrate();
 await seed();
 const http = createServer(app);
@@ -83,7 +87,7 @@ io.on("connection", (socket) => {
 const stopWorker = startWorker();
 http.listen(config.port, config.host, () =>
   console.log(
-    `Đi Chung API listening on http://localhost:${config.port} (${db.kind}; demo=${config.allowDemo}; LLM=${config.openaiKey ? "configured" : "RULE_BASED fallback"})`,
+    `Đi Chung API listening on http://localhost:${config.port} (${db.kind}; demo=${config.allowDemo}; LLM=${config.openaiKey ? "configured" : "RULE_BASED fallback"}; firestore=${[...config.firestoreDomains].join(",") || "off"})`,
   ),
 );
 let closing = false;

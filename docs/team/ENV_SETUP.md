@@ -3,7 +3,7 @@
 ## 1. Tách cấu hình đang chạy và thiết kế Firebase
 
 - Hiện tại: [mobile .env.example](../../apps/mobile/.env.example), [server .env.example](../../apps/server/.env.example). Sao chép thành `.env` riêng tại workspace tương ứng; không commit file đã điền.
-- Đề xuất Firebase: [mobile .env.firebase.example](../../apps/mobile/.env.firebase.example), [server .env.firebase.example](../../apps/server/.env.firebase.example). **Các biến Firebase chưa được code hiện tại đọc.** Chép chúng không làm backend SQL trở thành Firestore hoặc bật Auth refresh.
+- Đề xuất Firebase: [mobile .env.firebase.example](../../apps/mobile/.env.firebase.example), [server .env.firebase.example](../../apps/server/.env.firebase.example). **Từ nhánh `feat/backend-foundation`, backend đọc `FIRESTORE_DOMAINS`, `GOOGLE_CLOUD_PROJECT` và hai emulator host; chỉ domain có tên trong `FIRESTORE_DOMAINS` (hiện tại: `catalogue`) dùng Firestore.** Các domain khác vẫn chạy SQL; Auth refresh và các biến Firebase còn lại chưa được đọc.
 - Chỉ EXPO_PUBLIC_* đi vào bundle Expo, nên đều có thể bị đọc bởi người dùng. Firebase client config là public identifier, không phải Admin credential; Rules/IAM/backend authorization mới bảo vệ dữ liệu. LLM/weather/admin private key tuyệt đối không đặt vào biến EXPO_PUBLIC_*.
 
 ## 2. Frontend hiện tại
@@ -38,10 +38,12 @@ Thay Expo public env cần restart/export lại. Development source override lư
 | OPENAI_BASE_URL | Optional `https://api.openai.com/v1` | Backend; override chỉ test endpoint tin cậy | Không gửi key production sang endpoint không tin cậy; code dùng fetch `/responses`. Không chứa credential/query |
 | WEATHERAPI_KEY | Optional nguồn bổ sung | WeatherAPI dashboard; Backend | Secret; thiếu đánh MISSING, không biến thành mưa=0 |
 | TOMORROW_API_KEY | Optional nguồn bổ sung | Tomorrow.io dashboard; Backend | Secret; thiếu MISSING, endpoint access tùy key/gói |
+| FIRESTORE_DOMAINS | Optional; rỗng = toàn bộ SQL | `catalogue` (danh sách phân tách dấu phẩy); Backend bật từng domain đã port | Giá trị không hỗ trợ làm server dừng lúc khởi động, không âm thầm dùng SQL. Khi khác rỗng, cần GOOGLE_CLOUD_PROJECT và (local) FIRESTORE_EMULATOR_HOST; `/health` trả 503 nếu Firestore không đọc được |
+| GCLOUD_PROJECT | Optional, tên cũ | Dùng khi GOOGLE_CLOUD_PROJECT trống | Chỉ là fallback tương thích Google Cloud; ưu tiên GOOGLE_CLOUD_PROJECT |
 
 Open-Meteo endpoint public và RainViewer hiện không có biến key trong code; không tạo biến `OPEN_METEO_KEY`/`RAINVIEWER_KEY` giả. Không dùng `FIREBASE_DATABASE_URL` của Realtime Database để cấu hình Cloud Firestore.
 
-## 4. Cấu hình Firebase — chưa triển khai, cần cho target
+## 4. Cấu hình Firebase — đang triển khai từng domain
 
 | Biến đề xuất/chuẩn SDK | Owner; cần ở đâu | Placeholder / lấy ở đâu | Khi thiếu / bảo mật |
 |---|---|---|---|

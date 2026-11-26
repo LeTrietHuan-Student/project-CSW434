@@ -66,3 +66,29 @@ npm run test -w @di-chung/server
 Unit test kiểm tra ranh giới mưa, dữ liệu thiếu, quorum, lệch giờ Open-Meteo, validator LLM và câu thời tiết sai, prefix bất biến, thứ tự key JSONB, transaction/rollback, password scrypt và vòng đời kiểm chứng nhiều mẫu UNKNOWN. Các script smoke ở workspace gốc kiểm tra REST, room, vote và HTTP LLM bằng mock. Kiểm tra mock chứng minh contract; không thay thế lần gọi LLM có khóa thật.
 
 Tài liệu nhà cung cấp: [Open-Meteo](https://open-meteo.com/en/docs), [WeatherAPI](https://www.weatherapi.com/docs/), [Tomorrow.io](https://docs.tomorrow.io/reference/weather-forecast), [RainViewer](https://www.rainviewer.com/api/weather-maps-api.html), [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses).
+
+## Chuyển sang Firestore theo từng domain
+
+Backend chuyển dần từ SQL sang Firestore, mỗi domain một PR. `FIRESTORE_DOMAINS` (danh sách phân tách dấu phẩy) chọn domain đọc Firestore; để trống thì toàn bộ vẫn chạy SQL/PGlite như trước. Hiện đã port: **`catalogue`** (`GET /cities`, `/places`, `/places/:id`). Giá trị không hỗ trợ làm server dừng ngay khi khởi động.
+
+Mã nằm ở `src/repositories/<domain>/` gồm `types.ts` (interface), `sql.ts` (truy vấn cũ) và `firestore.ts`; route chỉ gọi `catalogue()` trong `src/repositories/index.ts`. Repository trả row cùng dạng SQL để serializer hiện có (`placeView`, `cityView`) cho ra cùng DTO. `src/firebase/admin.ts` khởi tạo Admin SDK lười và từ chối cấu hình sai (thiếu project, emulator host có `http://`, emulator hoặc project `demo-*` khi `NODE_ENV=production`).
+
+Kiểm tra không cần emulator (chạy trong `npm test`): round-trip row ↔ document cho cả 135 địa điểm và đối chiếu bộ lọc Firestore với truy vấn SQL trên 14 tổ hợp lọc.
+
+Kiểm tra với Firestore emulator (cần JDK 21+ và `npm i -g firebase-tools`), chạy ở thư mục gốc repo:
+
+```powershell
+firebase emulators:exec --only firestore --project demo-di-chung "npm run test:firestore -w @di-chung/server"
+```
+
+Chạy API với catalogue trên emulator (hai terminal):
+
+```powershell
+firebase emulators:start --only firestore --project demo-di-chung
+# terminal 2
+$env:GOOGLE_CLOUD_PROJECT='demo-di-chung'; $env:FIRESTORE_EMULATOR_HOST='127.0.0.1:8080'
+npm.cmd run seed:firebase -w @di-chung/server
+$env:FIRESTORE_DOMAINS='catalogue'; npm.cmd run server
+```
+
+`seed:firebase` dựng catalogue chuẩn bằng seed SQL trong PGlite bộ nhớ rồi ghi vào Firestore; chạy lại không nhân đôi và không ghi đè địa điểm có nhãn khác `THAM KHẢO:`/`OSM:` (dữ liệu người vận hành). Script từ chối chạy khi không có `FIRESTORE_EMULATOR_HOST`, trừ khi thêm `--allow-production` sau khi owner đồng ý. `GET /api/health` thêm trường `firestore` và trả 503 nếu Firestore không đọc được. Catalogue chỉ dùng truy vấn `cityId ==` và sắp xếp theo document ID nên chưa cần composite index; `firestore.indexes.json` sẽ được bổ sung cùng PR của từng domain.

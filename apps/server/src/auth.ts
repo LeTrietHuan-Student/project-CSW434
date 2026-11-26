@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 import type { Request, Response, NextFunction } from "express";
 import { config } from "./config.js";
-import { db, one } from "./db.js";
+import { one } from "./db.js";
 import { HttpError } from "./utils.js";
 declare global {
   namespace Express {

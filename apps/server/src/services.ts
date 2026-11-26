@@ -4,7 +4,6 @@ import { membership } from "./auth.js";
 import {
   activity,
   alertView,
-  groupView,
   notifyGroup,
   planItemsRows,
   planView,
@@ -753,27 +752,7 @@ export function startWorker() {
     if (busy) return;
     busy = true;
     try {
-      const expired = (
-        await db.query(
-          "UPDATE plans SET status='EXPIRED' WHERE status='VOTING' AND vote_deadline<=now() RETURNING id,group_id",
-        )
-      ).rows;
-      for (const plan of expired)
-        emitGroup(plan.group_id, "plan:updated", { planId: plan.id });
-      const groups = (
-        await db.query(`SELECT g.*,m.user_id FROM groups g JOIN group_members m ON m.group_id=g.id AND m.role='LEADER' AND m.status='ACTIVE'
-    WHERE g.mode='LIVE' AND g.current_plan_id IS NOT NULL AND g.trip_date=(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`)
-      ).rows;
-      for (const g of groups) {
-        const hour = minuteOf(dateOnly(g.trip_date), new Date()) / 60;
-        if (hour >= g.start_hour - 1 && hour <= g.end_hour)
-          await checkWeather(g.id, g.user_id, "live");
-      }
-      await verifyForecasts();
-    } catch {
-      console.warn(
-        "Worker: không hoàn tất lần kiểm tra; sẽ thử lại ở chu kỳ tiếp theo.",
-      );
+      await workerTick();
     } finally {
       busy = false;
     }
@@ -781,4 +760,58 @@ export function startWorker() {
   const timer = setInterval(() => void tick(), config.pollMinutes * 60000);
   timer.unref();
   return () => clearInterval(timer);
+}
+// Log a short error label only: provider URLs may contain API keys.
+const workerErrorLabel = (error: unknown) =>
+  error instanceof HttpError
+    ? `${error.status} ${error.code || ""}`.trim()
+    : (error as any)?.code || (error as any)?.name || "UnknownError";
+/**
+ * One worker cycle. Each step and each group is isolated, so one failing group
+ * cannot skip weather checks for other groups or forecast verification.
+ */
+export async function workerTick(
+  check: typeof checkWeather = checkWeather,
+  now = new Date(),
+) {
+  const failures: { step: string; groupId?: string; error: string }[] = [];
+  try {
+    const expired = (
+      await db.query(
+        "UPDATE plans SET status='EXPIRED' WHERE status='VOTING' AND vote_deadline<=now() RETURNING id,group_id",
+      )
+    ).rows;
+    for (const plan of expired)
+      emitGroup(plan.group_id, "plan:updated", { planId: plan.id });
+  } catch (error) {
+    failures.push({ step: "expire", error: workerErrorLabel(error) });
+  }
+  let groups: any[] = [];
+  try {
+    groups = (
+      await db.query(`SELECT g.*,m.user_id FROM groups g JOIN group_members m ON m.group_id=g.id AND m.role='LEADER' AND m.status='ACTIVE'
+    WHERE g.mode='LIVE' AND g.current_plan_id IS NOT NULL AND g.trip_date=(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`)
+    ).rows;
+  } catch (error) {
+    failures.push({ step: "list-groups", error: workerErrorLabel(error) });
+  }
+  for (const g of groups) {
+    const hour = minuteOf(dateOnly(g.trip_date), now) / 60;
+    if (hour < g.start_hour - 1 || hour > g.end_hour) continue;
+    try {
+      await check(g.id, g.user_id, "live");
+    } catch (error) {
+      failures.push({ step: "weather-check", groupId: g.id, error: workerErrorLabel(error) });
+    }
+  }
+  try {
+    await verifyForecasts();
+  } catch (error) {
+    failures.push({ step: "verify-forecasts", error: workerErrorLabel(error) });
+  }
+  for (const f of failures)
+    console.warn(
+      `Worker: bước ${f.step}${f.groupId ? ` nhóm ${f.groupId}` : ""} lỗi (${f.error}); sẽ thử lại ở chu kỳ tiếp theo.`,
+    );
+  return { checkedGroups: groups.length, failures };
 }

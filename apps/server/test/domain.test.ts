@@ -227,7 +227,6 @@ test("rain claims are restricted to code-approved phrases grounded in correspond
   assert.doesNotThrow(() => validateOutput(claim, dry));
 });
 test("fixed prefix remains code-owned for rain changes", () => {
-  const base = input();
   const places = [
     {
       id: "inside",

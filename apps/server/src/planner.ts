@@ -1,7 +1,7 @@
 import { responsesJson } from './llm.js';
 import { categoryCode, styleMatches } from './travel-facts.js';
 import { z } from "zod";
-import { db, one } from "./db.js";
+import { db } from "./db.js";
 import { config } from "./config.js";
 import {
   atHour,

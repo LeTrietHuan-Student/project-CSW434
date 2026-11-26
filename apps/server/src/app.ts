@@ -316,17 +316,22 @@ api.post(
       [code],
     );
     assert(g, 404, "Mã mời không đúng hoặc đã hết hạn.");
-    await db.query(
-      `INSERT INTO group_members(group_id,user_id,role) VALUES($1,$2,'MEMBER') ON CONFLICT(group_id,user_id) DO UPDATE SET status='ACTIVE'`,
-      [g.id, req.userId],
-    );
-    await activity(
-      g.id,
-      req.userId,
-      "MEMBER_JOINED",
-      "Một thành viên đã tham gia nhóm.",
-    );
-    emitGroup(g.id, "group:updated", {});
+    // Only a new or returning member changes membership; re-entering the code is idempotent.
+    const joined = (
+      await db.query(
+        `INSERT INTO group_members(group_id,user_id,role) VALUES($1,$2,'MEMBER') ON CONFLICT(group_id,user_id) DO UPDATE SET status='ACTIVE' WHERE group_members.status<>'ACTIVE' RETURNING user_id`,
+        [g.id, req.userId],
+      )
+    ).rows.length > 0;
+    if (joined) {
+      await activity(
+        g.id,
+        req.userId,
+        "MEMBER_JOINED",
+        "Một thành viên đã tham gia nhóm.",
+      );
+      emitGroup(g.id, "group:updated", {});
+    }
     res.json(await groupView(g, req.userId));
   }),
 );
@@ -897,6 +902,27 @@ app.use(
         .json({ error: "Dữ liệu đã tồn tại hoặc vừa được thay đổi." });
     if (error?.type === "entity.parse.failed")
       return res.status(400).json({ error: "Nội dung JSON không hợp lệ." });
+    // body-parser and other HTTP-aware middleware mark client errors with an exposed 4xx status.
+    if (
+      error?.expose === true &&
+      Number.isInteger(error?.status) &&
+      error.status >= 400 &&
+      error.status < 500
+    )
+      return res.status(error.status).json({
+        error:
+          error.status === 413
+            ? "Nội dung gửi lên quá lớn."
+            : error.status === 415
+              ? "Định dạng nội dung không được hỗ trợ."
+              : "Yêu cầu không hợp lệ.",
+        code:
+          error.status === 413
+            ? "PAYLOAD_TOO_LARGE"
+            : error.status === 415
+              ? "UNSUPPORTED_MEDIA_TYPE"
+              : "BAD_REQUEST",
+      });
     console.error(
       "API error:",
       error?.code || error?.name || "UnknownError",

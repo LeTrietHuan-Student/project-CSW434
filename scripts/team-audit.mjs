@@ -18,10 +18,18 @@ for (const [path, p] of Object.entries(manifests)) {
     if (lock.packages?.[key]?.[kind]?.[name] !== range) lockDrift.push({ workspace: key || '.', name, manifest: range, lockDeclaration: lock.packages?.[key]?.[kind]?.[name] || null });
   }
 }
-const app = await read('apps/mobile/App.tsx'), source = await read('apps/server/src/app.ts');
+const app = await read('apps/mobile/App.tsx');
+// Express handlers live in app.ts and apps/server/src/routes/*.ts (split in feat/backend-foundation).
+const { readdir } = await import('node:fs/promises');
+const serverFiles = ['apps/server/src/app.ts', ...(await readdir(resolve(root, 'apps/server/src/routes'))).filter(f => f.endsWith('.ts')).sort().map(f => `apps/server/src/routes/${f}`)];
 const titleBlock = app.slice(app.indexOf('const titles:'), app.indexOf('const routeNames'));
 const routes = [...titleBlock.matchAll(/^  (\w+): "([^"]+)"/gm)].map(m => ({ name:m[1], title:m[2] }));
-const endpoints = [...source.matchAll(/api\.(get|post|patch|delete)\(\s*['"]([^'"]+)['"]/g)].map(m => ({ method:m[1].toUpperCase(), path:m[2], line:source.slice(0,m.index).split('\n').length }));
+const endpoints = [];
+for (const file of serverFiles) {
+  const source = await read(file);
+  for (const m of source.matchAll(/\b(?:api|\w+Routes)\.(get|post|patch|delete)\(\s*['"]([^'"]+)['"]/g))
+    endpoints.push({ method: m[1].toUpperCase(), path: m[2], file, line: source.slice(0, m.index).split('\n').length });
+}
 const report = { auditedOn: '2026-11-17', timezone: 'Asia/Ho_Chi_Minh', runtimeNode: process.version, manifests, packages, lockDrift, routes, endpoints, sqlTables: [...(await read('apps/server/migrations/001_initial.sql')).matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map(m=>m[1]) };
 await mkdir(resolve(root,'artifacts/phase4'),{recursive:true});
 await writeFile(resolve(root,'artifacts/phase4/audit.json'),JSON.stringify(report,null,2)+'\n');

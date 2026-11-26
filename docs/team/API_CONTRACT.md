@@ -1,6 +1,6 @@
 # Hợp đồng API và ma trận phụ thuộc frontend
 
-Ngày audit 17/11/2026. Nguồn: [DataAdapter](../../apps/mobile/src/api/contracts/adapter.ts), [endpoint manifest](../../apps/mobile/src/api/contracts/endpoints.ts), [handler/Zod](../../apps/server/src/app.ts), [DTO](../../apps/mobile/src/types.ts), [API Phase 3](../../apps/mobile/API_CONTRACT_HANDOFF.md). Đọc [khác biệt contract](CONTRACT_CLARIFICATIONS.md) trước khi code.
+Ngày audit 17/11/2026. Nguồn: [DataAdapter](../../apps/mobile/src/api/contracts/adapter.ts), [endpoint manifest](../../apps/mobile/src/api/contracts/endpoints.ts), [handler/Zod](../../apps/server/src/routes), [DTO](../../apps/mobile/src/types.ts), [API Phase 3](../../apps/mobile/API_CONTRACT_HANDOFF.md). Đọc [khác biệt contract](CONTRACT_CLARIFICATIONS.md) trước khi code.
 
 ## Quy ước chung
 
@@ -79,7 +79,7 @@ Unknown protected paths có thể bị JWT middleware trả 401 trước khi t�
 ### GET /health
 
 - **Mục đích / route:** settings.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:86](../../apps/server/src/app.ts#L86); target cần port foundation/health.
+- **Status hiện tại:** Existing and verified. Có handler [routes/system.ts:8](../../apps/server/src/routes/system.ts#L8); target cần port foundation/health.
 - **Auth/authorization:** Không cần phiên; vẫn rate-limit/validate. 
 - **Adapter:** request<{status:string;database:string;llmConfigured:boolean;demoEnabled:boolean}>(path,token,'GET',body).
 - **Module → Firestore:** foundation/health → Firestore readiness.
@@ -111,7 +111,7 @@ Response shape minh họa (fixture):
 ### POST /auth/register
 
 - **Mục đích / route:** register.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:112](../../apps/server/src/app.ts#L112); target cần port auth + users.
+- **Status hiện tại:** Existing and verified. Có handler [routes/auth.ts:41](../../apps/server/src/routes/auth.ts#L41); target cần port auth + users.
 - **Auth/authorization:** Không cần phiên; vẫn rate-limit/validate. 
 - **Adapter:** request<AuthResult>(path,token,'POST',body).
 - **Module → Firestore:** auth + users → Firebase Authentication; users/{uid}.
@@ -154,7 +154,7 @@ Response shape minh họa (fixture):
 ### POST /auth/login
 
 - **Mục đích / route:** login.
-- **Status hiện tại:** Existing but requires migration. Có handler [app.ts:139](../../apps/server/src/app.ts#L139); target cần port auth + users.
+- **Status hiện tại:** Existing but requires migration. Có handler [routes/auth.ts:68](../../apps/server/src/routes/auth.ts#L68); target cần port auth + users.
 - **Auth/authorization:** Không cần phiên; vẫn rate-limit/validate. 
 - **Adapter:** request<AuthResult>(path,token,'POST',body).
 - **Module → Firestore:** auth + users → Firebase Authentication; users/{uid}.
@@ -196,7 +196,7 @@ Response shape minh họa (fixture):
 ### POST /auth/demo
 
 - **Mục đích / route:** login, settings.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:98](../../apps/server/src/app.ts#L98); target cần port auth + users.
+- **Status hiện tại:** Existing and verified. Có handler [routes/auth.ts:27](../../apps/server/src/routes/auth.ts#L27); target cần port auth + users.
 - **Auth/authorization:** Không cần phiên; vẫn rate-limit/validate. Chỉ ALLOW_DEMO + seeded account, production phải tắt.
 - **Adapter:** request<AuthResult>(path,token,'POST',body).
 - **Module → Firestore:** auth + users → Firebase Authentication; users/{uid}.
@@ -237,7 +237,7 @@ Response shape minh họa (fixture):
 ### GET /auth/me
 
 - **Mục đích / route:** profile, home.
-- **Status hiện tại:** Existing but requires migration. Có handler [app.ts:158](../../apps/server/src/app.ts#L158); target cần port auth + users.
+- **Status hiện tại:** Existing but requires migration. Có handler [routes/auth.ts:87](../../apps/server/src/routes/auth.ts#L87); target cần port auth + users.
 - **Auth/authorization:** Chính user đã xác thực; notifications chỉ owner. 
 - **Adapter:** request<User>(path,token,'GET',body).
 - **Module → Firestore:** auth + users → Firebase Authentication; users/{uid}.
@@ -269,7 +269,7 @@ Response shape minh họa (fixture):
 ### PATCH /auth/me
 
 - **Mục đích / route:** editProfile.
-- **Status hiện tại:** Existing but requires migration. Có handler [app.ts:166](../../apps/server/src/app.ts#L166); target cần port auth + users.
+- **Status hiện tại:** Existing but requires migration. Có handler [routes/auth.ts:95](../../apps/server/src/routes/auth.ts#L95); target cần port auth + users.
 - **Auth/authorization:** Chính user đã xác thực; notifications chỉ owner. 
 - **Adapter:** request<User>(path,token,'PATCH',body).
 - **Module → Firestore:** auth + users → Firebase Authentication; users/{uid}.
@@ -377,7 +377,7 @@ Response shape minh họa (fixture):
 ### GET /cities
 
 - **Mục đích / route:** home, discover, map, recommendations, createGroup.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:188](../../apps/server/src/app.ts#L188); target cần port catalogue/cities.
+- **Status hiện tại:** Existing and verified. Có handler [routes/catalogue.ts:10](../../apps/server/src/routes/catalogue.ts#L10); target cần port catalogue/cities.
 - **Auth/authorization:** Chính user đã xác thực; notifications chỉ owner. 
 - **Adapter:** request<City[]>(path,token,'GET',body).
 - **Module → Firestore:** catalogue/cities → cities/{cityId}.
@@ -419,7 +419,7 @@ Response shape minh họa (fixture):
 ### GET /places
 
 - **Mục đích / route:** discover, filters, map, recommendations, aiSetup.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:196](../../apps/server/src/app.ts#L196); target cần port catalogue/places.
+- **Status hiện tại:** Existing and verified. Có handler [routes/catalogue.ts:18](../../apps/server/src/routes/catalogue.ts#L18); target cần port catalogue/places.
 - **Auth/authorization:** Chính user đã xác thực; notifications chỉ owner. 
 - **Adapter:** request<Place[]>(path,token,'GET',body).
 - **Module → Firestore:** catalogue/places → places/{placeId}.
@@ -475,7 +475,7 @@ Response shape minh họa (fixture):
 ### GET /places/:id
 
 - **Mục đích / route:** placeDetail, map, planItem.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:223](../../apps/server/src/app.ts#L223); target cần port catalogue/places.
+- **Status hiện tại:** Existing and verified. Có handler [routes/catalogue.ts:45](../../apps/server/src/routes/catalogue.ts#L45); target cần port catalogue/places.
 - **Auth/authorization:** Chính user đã xác thực; notifications chỉ owner. 
 - **Adapter:** request<Place>(path,token,'GET',body).
 - **Module → Firestore:** catalogue/places → places/{placeId}.
@@ -529,7 +529,7 @@ Response shape minh họa (fixture):
 ### GET /groups
 
 - **Mục đích / route:** home, groups.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:233](../../apps/server/src/app.ts#L233); target cần port groups/membership.
+- **Status hiện tại:** Existing and verified. Có handler [routes/groups.ts:15](../../apps/server/src/routes/groups.ts#L15); target cần port groups/membership.
 - **Auth/authorization:** Chính user đã xác thực; notifications chỉ owner. 
 - **Adapter:** request<Group[]>(path,token,'GET',body).
 - **Module → Firestore:** groups/membership → groups/{gid}; groups/{gid}/members/{uid}; preferences; uniqueKeys.
@@ -573,7 +573,7 @@ Response shape minh họa (fixture):
 ### POST /groups
 
 - **Mục đích / route:** createGroup.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:254](../../apps/server/src/app.ts#L254); target cần port groups/membership.
+- **Status hiện tại:** Existing and verified. Có handler [routes/groups.ts:36](../../apps/server/src/routes/groups.ts#L36); target cần port groups/membership.
 - **Auth/authorization:** Chính user đã xác thực; notifications chỉ owner. 
 - **Adapter:** request<Group>(path,token,'POST',body).
 - **Module → Firestore:** groups/membership → groups/{gid}; groups/{gid}/members/{uid}; preferences; uniqueKeys.
@@ -627,7 +627,7 @@ Response shape minh họa (fixture):
 ### POST /groups/join
 
 - **Mục đích / route:** joinGroup.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:301](../../apps/server/src/app.ts#L301); target cần port groups/membership.
+- **Status hiện tại:** Existing and verified. Có handler [routes/groups.ts:83](../../apps/server/src/routes/groups.ts#L83); target cần port groups/membership.
 - **Auth/authorization:** Chính user đã xác thực; notifications chỉ owner. 
 - **Adapter:** request<Group>(path,token,'POST',body).
 - **Module → Firestore:** groups/membership → groups/{gid}; groups/{gid}/members/{uid}; preferences; uniqueKeys.
@@ -675,7 +675,7 @@ Response shape minh họa (fixture):
 ### GET /groups/:id
 
 - **Mục đích / route:** dashboard, members, invite, wishlist, timeline, history, budget, aiSetup.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:333](../../apps/server/src/app.ts#L333); target cần port groups/membership.
+- **Status hiện tại:** Existing and verified. Có handler [routes/groups.ts:120](../../apps/server/src/routes/groups.ts#L120); target cần port groups/membership.
 - **Auth/authorization:** UID hợp lệ + ACTIVE membership; votes còn cần ballot snapshot. 
 - **Adapter:** request<GroupDetail>(path,token,'GET',body).
 - **Module → Firestore:** groups/membership → groups/{gid}; groups/{gid}/members/{uid}; preferences; uniqueKeys.
@@ -918,7 +918,7 @@ Response shape minh họa (fixture):
 ### PATCH /groups/:id
 
 - **Mục đích / route:** budget, aiSetup.
-- **Status hiện tại:** Requires contract clarification (C17/C21; SQL behavior verified). Có handler [app.ts:350](../../apps/server/src/app.ts#L350); target cần port groups/membership.
+- **Status hiện tại:** Requires contract clarification (C17/C21; SQL behavior verified). Có handler [routes/groups.ts:137](../../apps/server/src/routes/groups.ts#L137); target cần port groups/membership.
 - **Auth/authorization:** Firebase UID/JWT hợp lệ + ACTIVE LEADER trong group. 
 - **Adapter:** request<Group>(path,token,'PATCH',body).
 - **Module → Firestore:** groups/membership → groups/{gid}; groups/{gid}/members/{uid}; preferences; uniqueKeys.
@@ -969,7 +969,7 @@ Response shape minh họa (fixture):
 ### GET /groups/:id/preferences
 
 - **Mục đích / route:** groupPreferences, aiSetup.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:448](../../apps/server/src/app.ts#L448); target cần port groups/preferences.
+- **Status hiện tại:** Existing and verified. Có handler [routes/groups.ts:227](../../apps/server/src/routes/groups.ts#L227); target cần port groups/preferences.
 - **Auth/authorization:** UID hợp lệ + ACTIVE membership; votes còn cần ballot snapshot. 
 - **Adapter:** request<Preferences (current user)>(path,token,'GET',body).
 - **Module → Firestore:** groups/preferences → groups/{gid}/preferences/{uid}; groups/members.
@@ -1005,7 +1005,7 @@ Response shape minh họa (fixture):
 ### PATCH /groups/:id/preferences
 
 - **Mục đích / route:** groupPreferences, aiSetup.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:466](../../apps/server/src/app.ts#L466); target cần port groups/preferences.
+- **Status hiện tại:** Existing and verified. Có handler [routes/groups.ts:245](../../apps/server/src/routes/groups.ts#L245); target cần port groups/preferences.
 - **Auth/authorization:** UID hợp lệ + ACTIVE membership; votes còn cần ballot snapshot. 
 - **Adapter:** request<Preferences>(path,token,'PATCH',body).
 - **Module → Firestore:** groups/preferences → groups/{gid}/preferences/{uid}; groups/members.
@@ -1054,7 +1054,7 @@ Response shape minh họa (fixture):
 ### GET /groups/:id/wishlist
 
 - **Mục đích / route:** wishlist, map, aiSetup.
-- **Status hiện tại:** Existing but requires migration. Có handler [app.ts:440](../../apps/server/src/app.ts#L440); target cần port collaboration/wishlist.
+- **Status hiện tại:** Existing but requires migration. Có handler [routes/collaboration.ts:12](../../apps/server/src/routes/collaboration.ts#L12); target cần port collaboration/wishlist.
 - **Auth/authorization:** UID hợp lệ + ACTIVE membership; votes còn cần ballot snapshot. 
 - **Adapter:** request<Place[]>(path,token,'GET',body).
 - **Module → Firestore:** collaboration/wishlist → groups/{gid}/wishlist/{placeId}; places.
@@ -1110,7 +1110,7 @@ Response shape minh họa (fixture):
 ### POST /groups/:id/wishlist
 
 - **Mục đích / route:** discover, placeDetail, map, recommendations.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:500](../../apps/server/src/app.ts#L500); target cần port collaboration/wishlist.
+- **Status hiện tại:** Existing and verified. Có handler [routes/collaboration.ts:21](../../apps/server/src/routes/collaboration.ts#L21); target cần port collaboration/wishlist.
 - **Auth/authorization:** UID hợp lệ + ACTIVE membership; votes còn cần ballot snapshot. 
 - **Adapter:** request<Place[]>(path,token,'POST',body).
 - **Module → Firestore:** collaboration/wishlist → groups/{gid}/wishlist/{placeId}; places.
@@ -1172,7 +1172,7 @@ Response shape minh họa (fixture):
 ### DELETE /groups/:id/wishlist/:placeId
 
 - **Mục đích / route:** wishlist.
-- **Status hiện tại:** Existing but requires migration. Có handler [app.ts:521](../../apps/server/src/app.ts#L521); target cần port collaboration/wishlist.
+- **Status hiện tại:** Existing but requires migration. Có handler [routes/collaboration.ts:42](../../apps/server/src/routes/collaboration.ts#L42); target cần port collaboration/wishlist.
 - **Auth/authorization:** UID hợp lệ + ACTIVE membership; votes còn cần ballot snapshot. 
 - **Adapter:** request<Place[]>(path,token,'DELETE',body).
 - **Module → Firestore:** collaboration/wishlist → groups/{gid}/wishlist/{placeId}; places.
@@ -1199,7 +1199,7 @@ Response shape minh họa (fixture):
 ### POST /ai/recommendations
 
 - **Mục đích / route:** recommendations, map.
-- **Status hiện tại:** Existing but requires migration. Có handler [app.ts:563](../../apps/server/src/app.ts#L563); target cần port ai/discovery + facts.
+- **Status hiện tại:** Existing but requires migration. Có handler [routes/plans.ts:36](../../apps/server/src/routes/plans.ts#L36); target cần port ai/discovery + facts.
 - **Auth/authorization:** Chính user đã xác thực; notifications chỉ owner. 
 - **Adapter:** request<RecommendationResult>(path,token,'POST',body).
 - **Module → Firestore:** ai/discovery + facts → places; groups/preferences; weatherSnapshots; aiExecutions.
@@ -1346,7 +1346,7 @@ Response shape minh họa (fixture):
 ### GET /groups/:id/plans
 
 - **Mục đích / route:** history, proposal.
-- **Status hiện tại:** Existing but requires migration. Có handler [app.ts:535](../../apps/server/src/app.ts#L535); target cần port plans/history.
+- **Status hiện tại:** Existing but requires migration. Có handler [routes/plans.ts:15](../../apps/server/src/routes/plans.ts#L15); target cần port plans/history.
 - **Auth/authorization:** UID hợp lệ + ACTIVE membership; votes còn cần ballot snapshot. 
 - **Adapter:** request<Plan[]>(path,token,'GET',body).
 - **Module → Firestore:** plans/history → plans where groupId; places; votes.
@@ -1446,7 +1446,7 @@ Response shape minh họa (fixture):
 ### POST /groups/:id/plans/generate
 
 - **Mục đích / route:** aiSetup, itineraryMap.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:564](../../apps/server/src/app.ts#L564); target cần port ai/planner + plans.
+- **Status hiện tại:** Existing and verified. Có handler [routes/plans.ts:37](../../apps/server/src/routes/plans.ts#L37); target cần port ai/planner + plans.
 - **Auth/authorization:** Firebase UID/JWT hợp lệ + ACTIVE LEADER trong group. 
 - **Adapter:** request<Plan>(path,token,'POST',body).
 - **Module → Firestore:** ai/planner + plans → plans; votes; aiExecutions; groups; weatherSnapshots.
@@ -1556,7 +1556,7 @@ Response shape minh họa (fixture):
 ### GET /plans/:id
 
 - **Mục đích / route:** proposal, vote, itineraryMap.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:543](../../apps/server/src/app.ts#L543); target cần port plans/read.
+- **Status hiện tại:** Existing and verified. Có handler [routes/plans.ts:23](../../apps/server/src/routes/plans.ts#L23); target cần port plans/read.
 - **Auth/authorization:** UID hợp lệ + ACTIVE membership; votes còn cần ballot snapshot. 
 - **Adapter:** request<Plan>(path,token,'GET',body).
 - **Module → Firestore:** plans/read → plans/{pid}; votes; places.
@@ -1654,7 +1654,7 @@ Response shape minh họa (fixture):
 ### POST /plans/:id/votes
 
 - **Mục đích / route:** vote.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:585](../../apps/server/src/app.ts#L585); target cần port plans/voting.
+- **Status hiện tại:** Existing and verified. Có handler [routes/plans.ts:58](../../apps/server/src/routes/plans.ts#L58); target cần port plans/voting.
 - **Auth/authorization:** UID hợp lệ + ACTIVE membership; votes còn cần ballot snapshot. 
 - **Adapter:** request<Plan>(path,token,'POST',body).
 - **Module → Firestore:** plans/voting → plans/{pid}; plans/{pid}/votes/{uid}; groups; outbox.
@@ -1758,7 +1758,7 @@ Response shape minh họa (fixture):
 ### GET /groups/:id/weather
 
 - **Mục đích / route:** weather, hourly, providers, home, map, itineraryMap.
-- **Status hiện tại:** Existing but requires migration. Có handler [app.ts:709](../../apps/server/src/app.ts#L709); target cần port weather/checks + workers.
+- **Status hiện tại:** Existing but requires migration. Có handler [routes/weather.ts:14](../../apps/server/src/routes/weather.ts#L14); target cần port weather/checks + workers.
 - **Auth/authorization:** UID hợp lệ + ACTIVE membership; votes còn cần ballot snapshot. 
 - **Adapter:** request<WeatherSummary>(path,token,'GET',body).
 - **Module → Firestore:** weather/checks + workers → weatherSnapshots; weatherChecks; groups/alerts; plans; outbox.
@@ -1845,7 +1845,7 @@ Response shape minh họa (fixture):
 ### POST /groups/:id/weather/check
 
 - **Mục đích / route:** weather.
-- **Status hiện tại:** Existing but requires migration. Có handler [app.ts:719](../../apps/server/src/app.ts#L719); target cần port weather/checks + workers.
+- **Status hiện tại:** Existing but requires migration. Có handler [routes/weather.ts:24](../../apps/server/src/routes/weather.ts#L24); target cần port weather/checks + workers.
 - **Auth/authorization:** UID hợp lệ + ACTIVE membership; votes còn cần ballot snapshot. 
 - **Adapter:** request<{weather:WeatherSummary;alert:Alert|null;proposal:Plan|null}>(path,token,'POST',body).
 - **Module → Firestore:** weather/checks + workers → weatherSnapshots; weatherChecks; groups/alerts; plans; outbox.
@@ -1942,7 +1942,7 @@ Response shape minh họa (fixture):
 ### POST /groups/:id/demo/rain
 
 - **Mục đích / route:** dashboard, weather.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:727](../../apps/server/src/app.ts#L727); target cần port weather/checks + workers.
+- **Status hiện tại:** Existing and verified. Có handler [routes/weather.ts:32](../../apps/server/src/routes/weather.ts#L32); target cần port weather/checks + workers.
 - **Auth/authorization:** Firebase UID/JWT hợp lệ + ACTIVE LEADER trong group. 
 - **Adapter:** request<{weather:WeatherSummary;alert:Alert;proposal:Plan}>(path,token,'POST',body).
 - **Module → Firestore:** weather/checks + workers → weatherSnapshots; weatherChecks; groups/alerts; plans; outbox.
@@ -2112,7 +2112,7 @@ Response shape minh họa (fixture):
 ### GET /groups/:id/alerts
 
 - **Mục đích / route:** alerts, weather.
-- **Status hiện tại:** Existing but requires migration. Có handler [app.ts:751](../../apps/server/src/app.ts#L751); target cần port weather/alerts.
+- **Status hiện tại:** Existing but requires migration. Có handler [routes/weather.ts:56](../../apps/server/src/routes/weather.ts#L56); target cần port weather/alerts.
 - **Auth/authorization:** UID hợp lệ + ACTIVE membership; votes còn cần ballot snapshot. 
 - **Adapter:** request<Alert[]>(path,token,'GET',body).
 - **Module → Firestore:** weather/alerts → groups/{gid}/alerts/{aid}; uniqueKeys.
@@ -2149,7 +2149,7 @@ Response shape minh họa (fixture):
 ### GET /radar
 
 - **Mục đích / route:** radar, map.
-- **Status hiện tại:** Existing but requires migration. Có handler [app.ts:821](../../apps/server/src/app.ts#L821); target cần port weather/radar.
+- **Status hiện tại:** Existing but requires migration. Có handler [routes/weather.ts:81](../../apps/server/src/routes/weather.ts#L81); target cần port weather/radar.
 - **Auth/authorization:** Chính user đã xác thực; notifications chỉ owner. 
 - **Adapter:** request<RadarData>(path,token,'GET',body).
 - **Module → Firestore:** weather/radar → Provider metadata/cache; không có fake radar collection.
@@ -2182,7 +2182,7 @@ Response shape minh họa (fixture):
 ### POST /groups/:id/rain-reports
 
 - **Mục đích / route:** rainReport.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:734](../../apps/server/src/app.ts#L734); target cần port weather/reports.
+- **Status hiện tại:** Existing and verified. Có handler [routes/weather.ts:39](../../apps/server/src/routes/weather.ts#L39); target cần port weather/reports.
 - **Auth/authorization:** UID hợp lệ + ACTIVE membership; votes còn cần ballot snapshot. 
 - **Adapter:** request<{id:string;verified:boolean;message:string}>(path,token,'POST',body).
 - **Module → Firestore:** weather/reports → rainReports; weatherChecks.
@@ -2223,7 +2223,7 @@ Response shape minh họa (fixture):
 ### GET /groups/:id/verification
 
 - **Mục đích / route:** verification.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:766](../../apps/server/src/app.ts#L766); target cần port weather/verification.
+- **Status hiện tại:** Existing and verified. Có handler [routes/weather.ts:71](../../apps/server/src/routes/weather.ts#L71); target cần port weather/verification.
 - **Auth/authorization:** UID hợp lệ + ACTIVE membership; votes còn cần ballot snapshot. 
 - **Adapter:** request<Verification>(path,token,'GET',body).
 - **Module → Firestore:** weather/verification → forecastVerifications; rainReports; weatherChecks.
@@ -2257,7 +2257,7 @@ Response shape minh họa (fixture):
 ### GET /groups/:id/comments
 
 - **Mục đích / route:** placeDetail, planItem, proposal, vote.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:629](../../apps/server/src/app.ts#L629); target cần port collaboration/comments.
+- **Status hiện tại:** Existing and verified. Có handler [routes/collaboration.ts:92](../../apps/server/src/routes/collaboration.ts#L92); target cần port collaboration/comments.
 - **Auth/authorization:** UID hợp lệ + ACTIVE membership; votes còn cần ballot snapshot. 
 - **Adapter:** request<Comment[]>(path,token,'GET',body).
 - **Module → Firestore:** collaboration/comments → comments; groups/members; wishlist/plans.
@@ -2297,7 +2297,7 @@ Response shape minh họa (fixture):
 ### POST /groups/:id/comments
 
 - **Mục đích / route:** placeDetail, proposal, vote.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:645](../../apps/server/src/app.ts#L645); target cần port collaboration/comments.
+- **Status hiện tại:** Existing and verified. Có handler [routes/collaboration.ts:108](../../apps/server/src/routes/collaboration.ts#L108); target cần port collaboration/comments.
 - **Auth/authorization:** UID hợp lệ + ACTIVE membership; votes còn cần ballot snapshot. 
 - **Adapter:** request<Comment>(path,token,'POST',body).
 - **Module → Firestore:** collaboration/comments → comments; groups/members; wishlist/plans.
@@ -2342,7 +2342,7 @@ Response shape minh họa (fixture):
 ### PATCH /comments/:id
 
 - **Mục đích / route:** placeDetail, proposal, vote.
-- **Status hiện tại:** Existing but requires migration. Có handler [app.ts:670](../../apps/server/src/app.ts#L670); target cần port collaboration/comments.
+- **Status hiện tại:** Existing but requires migration. Có handler [routes/collaboration.ts:133](../../apps/server/src/routes/collaboration.ts#L133); target cần port collaboration/comments.
 - **Auth/authorization:** ACTIVE membership + author của comment. 
 - **Adapter:** request<Comment>(path,token,'PATCH',body).
 - **Module → Firestore:** collaboration/comments → comments/{cid}; groups/members.
@@ -2386,7 +2386,7 @@ Response shape minh họa (fixture):
 ### DELETE /comments/:id
 
 - **Mục đích / route:** placeDetail, proposal, vote.
-- **Status hiện tại:** Existing but requires migration. Có handler [app.ts:693](../../apps/server/src/app.ts#L693); target cần port collaboration/comments.
+- **Status hiện tại:** Existing but requires migration. Có handler [routes/collaboration.ts:156](../../apps/server/src/routes/collaboration.ts#L156); target cần port collaboration/comments.
 - **Auth/authorization:** ACTIVE membership + author của comment. 
 - **Adapter:** request<{ok:true}>(path,token,'DELETE',body).
 - **Module → Firestore:** collaboration/comments → comments/{cid}; groups/members.
@@ -2415,7 +2415,7 @@ Response shape minh họa (fixture):
 ### GET /notifications
 
 - **Mục đích / route:** notifications, notificationDetail, home.
-- **Status hiện tại:** Existing but requires migration. Có handler [app.ts:794](../../apps/server/src/app.ts#L794); target cần port collaboration/notifications.
+- **Status hiện tại:** Existing but requires migration. Có handler [routes/collaboration.ts:193](../../apps/server/src/routes/collaboration.ts#L193); target cần port collaboration/notifications.
 - **Auth/authorization:** Chính user đã xác thực; notifications chỉ owner. 
 - **Adapter:** request<Notification[]>(path,token,'GET',body).
 - **Module → Firestore:** collaboration/notifications → users/{uid}/notifications/{nid}.
@@ -2453,7 +2453,7 @@ Response shape minh họa (fixture):
 ### PATCH /notifications/:id/read
 
 - **Mục đích / route:** notifications, notificationDetail.
-- **Status hiện tại:** Existing but requires migration. Có handler [app.ts:807](../../apps/server/src/app.ts#L807); target cần port collaboration/notifications.
+- **Status hiện tại:** Existing but requires migration. Có handler [routes/collaboration.ts:206](../../apps/server/src/routes/collaboration.ts#L206); target cần port collaboration/notifications.
 - **Auth/authorization:** Chính user đã xác thực; notifications chỉ owner. 
 - **Adapter:** request<Notification>(path,token,'PATCH',body).
 - **Module → Firestore:** collaboration/notifications → users/{uid}/notifications/{nid}.
@@ -2489,7 +2489,7 @@ Response shape minh họa (fixture):
 ### GET /groups/:id/activity
 
 - **Mục đích / route:** activity.
-- **Status hiện tại:** Existing and verified. Có handler [app.ts:774](../../apps/server/src/app.ts#L774); target cần port collaboration/activity.
+- **Status hiện tại:** Existing and verified. Có handler [routes/collaboration.ts:173](../../apps/server/src/routes/collaboration.ts#L173); target cần port collaboration/activity.
 - **Auth/authorization:** UID hợp lệ + ACTIVE membership; votes còn cần ballot snapshot. 
 - **Adapter:** request<Activity[]>(path,token,'GET',body).
 - **Module → Firestore:** collaboration/activity → groups/{gid}/activity/{aid}.

@@ -32,8 +32,9 @@ const model=JSON.parse(await text('docs/team/examples/firestore-model.json'));
 const app=await text('apps/mobile/App.tsx');
 const block=app.slice(app.indexOf('const titles:'),app.indexOf('const routeNames'));
 const routeNames=[...block.matchAll(/^  (\w+):/gm)].map(m=>m[1]);
-const server=await text('apps/server/src/app.ts');
-const handlers=[...server.matchAll(/api\.(get|post|patch|delete)\(\s*['"]([^'"]+)['"]/g)].map(m=>m[1].toUpperCase()+' '+m[2]);
+const serverFiles=['apps/server/src/app.ts',...(await readdir(resolve(root,'apps/server/src/routes'))).filter(f=>f.endsWith('.ts')).map(f=>'apps/server/src/routes/'+f)];
+const handlers=[];
+for(const file of serverFiles)for(const m of (await text(file)).matchAll(/\b(?:api|\w+Routes)\.(get|post|patch|delete)\(\s*['"]([^'"]+)['"]/g))handlers.push(m[1].toUpperCase()+' '+m[2]);
 await check('Coverage khớp routes và handler thật; missing status lấy từ source',async()=>{
  assert.ok(routeNames.length>=40);assert.deepEqual(new Set(api.routes.map(r=>r.name)),new Set(routeNames));
  assert.ok(api.operations.length>=40);

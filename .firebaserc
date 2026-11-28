@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "demo-di-chung",
+    "dev": "di-chung-dev"
+  }
+}
